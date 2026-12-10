@@ -1,6 +1,6 @@
 ; Pemasang Kilat — dibina oleh GitHub Actions (Inno Setup 6)
 #define AppName "Kilat"
-#define AppVersion "2.0"
+#define AppVersion "2.1"
 
 [Setup]
 AppId={{6F2B7C1E-4E1B-4A8E-9C55-4B494C415401}
@@ -32,6 +32,7 @@ Source: "..\dist\Kilat\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{group}\Kilat"; Filename: "{app}\Kilat.exe"
+Name: "{group}\Pasang extension pelayar (panduan)"; Filename: "{app}\extension\PANDUAN.html"
 Name: "{group}\Folder extension pelayar"; Filename: "{app}\extension"
 Name: "{group}\Nyahpasang Kilat"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Kilat"; Filename: "{app}\Kilat.exe"; Tasks: desktopicon
@@ -49,3 +50,8 @@ Root: HKCU; Subkey: "Software\Classes\Kilat.Torrent\shell\open\command"; ValueTy
 
 [Run]
 Filename: "{app}\Kilat.exe"; Description: "Buka Kilat sekarang"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\extension\PANDUAN.html"; Description: "Buka panduan pasang extension Chrome / Edge (1 minit)"; Flags: shellexec nowait postinstall skipifsilent
+Filename: "{app}\extension"; Description: "Buka folder extension"; Flags: shellexec nowait postinstall skipifsilent unchecked
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\_internal\__pycache__"

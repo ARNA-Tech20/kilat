@@ -32,6 +32,21 @@ jobs:
           Expand-Archive aria2.zip aria2x
           Copy-Item (Get-ChildItem aria2x -Recurse -Filter aria2c.exe | Select-Object -First 1).FullName tools\
 
+      - name: Muat turun FFmpeg (video HD & sari kata)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip ffx
+          foreach ($n in "ffmpeg.exe","ffprobe.exe") { Copy-Item (Get-ChildItem ffx -Recurse -Filter $n | Select-Object -First 1).FullName tools\ }
+
+      - name: Salin 7-Zip (ekstrak RAR)
+        shell: pwsh
+        run: |
+          $z = "$env:ProgramFiles\7-Zip"
+          if (-not (Test-Path "$z\7z.exe")) { choco install 7zip -y --no-progress }
+          Copy-Item "$z\7z.exe","$z\7z.dll","$z\License.txt" tools\
+          Rename-Item tools\License.txt 7zip-License.txt
+
       - name: Bina dengan PyInstaller
         run: >
           pyinstaller --noconfirm --onedir --windowed --name Kilat --icon kilat.ico
@@ -57,10 +72,14 @@ jobs:
             try { $r = Invoke-RestMethod http://127.0.0.1:9614/ping; if ($r.ok) { $ok = $true; break } } catch {}
           }
           $html = (Invoke-WebRequest http://127.0.0.1:9614/ -UseBasicParsing).Content
+          if (-not $ok) { Stop-Process -Id $p.Id -Force; throw "Kilat.exe tidak menjawab /ping" }
+          if ($html -notmatch "kilat") { Stop-Process -Id $p.Id -Force; throw "UI tidak dimuatkan" }
+          $tok = [regex]::Match($html, 'const TOKEN="(\w+)"').Groups[1].Value
+          $st = Invoke-RestMethod http://127.0.0.1:9614/api/state -Headers @{ "X-Kilat-Token" = $tok }
           Stop-Process -Id $p.Id -Force
-          if (-not $ok) { throw "Kilat.exe tidak menjawab /ping" }
-          if ($html -notmatch "kilat") { throw "UI tidak dimuatkan" }
-          Write-Host "OK: Kilat.exe berjalan dan UI dimuatkan"
+          Write-Host ("Alat: aria2=" + $st.tools.aria2 + " ytdlp=" + $st.tools.ytdlp + " ffmpeg=" + $st.tools.ffmpeg + " 7zip=" + $st.has7z)
+          if (-not ($st.tools.aria2 -and $st.tools.ytdlp -and $st.tools.ffmpeg -and $st.has7z)) { throw "Ada alat yang tidak dijumpai oleh Kilat.exe" }
+          Write-Host "OK: Kilat.exe berjalan, UI dimuatkan, semua alat dikesan"
 
       - name: Bina pemasang (Inno Setup)
         shell: pwsh

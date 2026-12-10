@@ -66,6 +66,13 @@ def verify(dl, expected=None):
 
 
 def find_7z():
+    try:
+        from extras import find_tool          # folder tools di sebelah Kilat.exe (dibundel)
+        t = find_tool("7z")
+        if t:
+            return t
+    except Exception:
+        pass
     cands = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "7z.exe"),
              os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "7-Zip", "7z.exe"),
              os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), "7-Zip", "7z.exe")]
