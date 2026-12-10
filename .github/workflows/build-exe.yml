@@ -5,6 +5,15 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      terbit:
+        description: "Terbitkan sebagai Release (dengan Kilat-Setup.exe)"
+        type: boolean
+        default: true
+      versi:
+        description: "Nombor versi / tag"
+        type: string
+        default: "v2.1"
 
 permissions:
   contents: write
@@ -99,10 +108,27 @@ jobs:
             installer\Output\Kilat-Setup.exe
             Kilat-Portable-Windows.zip
 
-      - name: Terbitkan Release (bila tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Terbitkan Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.terbit)
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.versi || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: Kilat ${{ github.event_name == 'workflow_dispatch' && inputs.versi || github.ref_name }}
+          make_latest: true
+          body: |
+            ## ⚡ Kilat — Pengurus Muat Turun Pantas
+
+            **Muat turun `Kilat-Setup.exe` di bawah** dan jalankan. Semua sudah termasuk: aria2, yt-dlp, FFmpeg, 7-Zip. Tidak perlu Python.
+
+            | Fail | Untuk |
+            |---|---|
+            | `Kilat-Setup.exe` | Pasang ke PC (pintasan Desktop & Start Menu, boleh nyahpasang) |
+            | `Kilat-Portable-Windows.zip` | Tanpa pasang — ekstrak & jalankan `Kilat.exe` |
+
+            Windows mungkin papar *"Windows protected your PC"* → **More info → Run anyway** (app belum ditandatangani secara digital).
+
+            Selepas pasang: ikut panduan extension Chrome/Edge yang dibuka (1 minit).
           files: |
             installer/Output/Kilat-Setup.exe
             Kilat-Portable-Windows.zip
