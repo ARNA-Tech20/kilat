@@ -1,0 +1,9 @@
+pywebview>=5.0
+yt-dlp
+certifi
+miniupnpc
+pystray
+pillow
+qrcode
+py7zr
+pycryptodome

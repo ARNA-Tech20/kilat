@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilat — Pengurus Muat Turun</title>
+<style>
+:root{
+  --bg:#0B0C0E; --s1:#121418; --s2:#181B20; --s3:#20242B; --line:#262A32; --line2:#323743;
+  --tx:#EEEFF1; --mu:#8A909C; --mu2:#5D6370;
+  --volt:#E6FF4A; --volt-d:#B9D01F; --volt-glow:rgba(230,255,74,.18);
+  --ok:#5BE49B; --err:#FF6363; --vid:#7CC8FF; --ar:#C59BFF; --tor:#FF9F6B; --seed:#4FD8C4;
+  --r:14px; --mono:"Cascadia Code","JetBrains Mono",Consolas,ui-monospace,monospace;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:14px/1.45 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;color:inherit}
+::selection{background:var(--volt);color:#000}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--s3);border-radius:10px;border:3px solid var(--bg)}
+.app{display:grid;grid-template-columns:224px 1fr;height:100vh}
+
+/* ---------- sidebar ---------- */
+.side{background:var(--s1);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 14px 16px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 26px}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--volt);display:grid;place-items:center;box-shadow:0 0 0 4px var(--volt-glow)}
+.word{font-weight:800;font-size:21px;letter-spacing:-.04em}
+.word i{font-style:normal;color:var(--volt)}
+.navlbl{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--mu2);padding:0 10px 8px}
+.nav button{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;color:var(--mu);font-weight:500;transition:.15s}
+.nav button:hover{background:var(--s2);color:var(--tx)}
+.nav button.on{background:var(--s3);color:var(--tx)}
+.nav button.on svg{color:var(--volt)}
+.nav .ct{margin-left:auto;font:12px var(--mono);color:var(--mu2)}
+.nav button.on .ct{color:var(--volt)}
+.grow{flex:1}
+.tools{border-top:1px solid var(--line);padding:14px 10px 4px;display:grid;gap:7px}
+.tool{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mu)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mu2)}
+.dot.y{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.setbtn{margin-top:10px;display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;color:var(--mu);width:100%}
+.setbtn:hover{background:var(--s2);color:var(--tx)}
+
+/* ---------- utama ---------- */
+.main{display:grid;grid-template-rows:auto auto 1fr;min-width:0;height:100vh}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:26px 30px 18px}
+.hello h1{font-size:26px;font-weight:700;letter-spacing:-.03em}
+.hello p{color:var(--mu);margin-top:3px}
+.meter{display:flex;align-items:center;gap:18px}
+.meter canvas{width:170px;height:46px}
+.meter .big{font:700 34px/1 var(--mono);letter-spacing:-.04em;color:var(--volt);text-align:right;min-width:190px}
+.meter .big small{font-size:14px;color:var(--mu);margin-left:4px;letter-spacing:0}
+.meter .sub{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu2);text-align:right;margin-top:6px}
+
+.add{margin:0 30px 18px;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:8px;transition:.2s}
+.add:focus-within{border-color:var(--line2);box-shadow:0 0 0 4px rgba(255,255,255,.03)}
+.addrow{display:flex;align-items:center;gap:8px}
+.addrow .ico{padding:0 6px 0 10px;color:var(--mu2)}
+.add input.url{flex:1;background:none;border:0;outline:0;font-size:15px;padding:12px 4px;min-width:0}
+.add input::placeholder{color:var(--mu2)}
+.seg{display:flex;background:var(--s2);border-radius:11px;padding:3px}
+.seg button{padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--mu)}
+.seg button.on{background:var(--s3);color:var(--tx)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:11px;font-weight:600;font-size:13.5px;background:var(--s2);border:1px solid var(--line);transition:.15s;white-space:nowrap}
+.btn:hover{background:var(--s3);border-color:var(--line2)}
+.btn.volt{background:var(--volt);border-color:var(--volt);color:#0B0C0E}
+.btn.volt:hover{background:#F0FF7A}
+.btn.ghost{background:none;border-color:transparent;color:var(--mu)}
+.btn.ghost:hover{color:var(--tx);background:var(--s2)}
+.mirrors{display:none;padding:6px 10px 6px 44px}
+.mirrors.on{display:block}
+.mirrors textarea{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:10px;color:var(--tx);font:12.5px var(--mono);padding:10px 12px;resize:vertical;min-height:62px;outline:0}
+.mirrors .hint{font-size:12px;color:var(--mu2);margin-top:6px}
+
+.content{display:grid;grid-template-columns:1fr 0;min-height:0;transition:grid-template-columns .25s}
+.content.det{grid-template-columns:1fr 380px}
+.list{overflow:auto;padding:0 30px 30px;min-width:0}
+.listhead{display:flex;align-items:center;gap:10px;padding:4px 2px 12px;color:var(--mu2);font-size:12px}
+.listhead .sp{flex:1}
+.listhead .btn{padding:6px 11px;font-size:12px}
+
+.row{display:grid;grid-template-columns:42px minmax(0,1fr) 118px 96px;gap:14px;align-items:center;padding:14px 16px;border-radius:var(--r);background:var(--s1);border:1px solid transparent;margin-bottom:8px;cursor:pointer;transition:background .15s,border-color .15s;position:relative}
+.row:hover{background:var(--s2)}
+.row.sel{border-color:var(--line2);background:var(--s2)}
+.ftype{width:42px;height:42px;border-radius:11px;background:var(--s3);display:grid;place-items:center;font:700 10px var(--mono);letter-spacing:.04em;color:var(--mu)}
+.ftype.vid{color:var(--vid)} .ftype.arc{color:var(--volt)} .ftype.app{color:var(--ar)} .ftype.tor{color:var(--tor)}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--mu);font-size:12px;margin-top:2px}
+.meta b{font-weight:500;color:var(--mu)}
+.chip{font:600 10.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:var(--s3);color:var(--mu)}
+.chip.ar{color:var(--ar)} .chip.vi{color:var(--vid)} .chip.kl{color:var(--volt)} .chip.tr{color:var(--tor)}
+.bar{height:6px;border-radius:6px;background:var(--s3);overflow:hidden;margin-top:9px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--volt);border-radius:6px;transition:width .45s ease}
+.row.st-siap .bar i{background:var(--ok)}
+.row.st-ralat .bar i{background:var(--err)}
+.row.st-dijeda .bar i,.row.st-menunggu .bar i{background:var(--mu2)}
+.row.st-memuat .bar i{background:linear-gradient(90deg,var(--volt-d),var(--volt));box-shadow:0 0 12px var(--volt-glow)}
+.sp1{text-align:right}
+.spd{font:600 15px var(--mono);letter-spacing:-.02em}
+.eta{font-size:12px;color:var(--mu);margin-top:1px}
+.pill{justify-self:end;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--s3);color:var(--mu);display:inline-flex;align-items:center;gap:6px}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.memuat{color:var(--volt);background:rgba(230,255,74,.08)}
+.pill.siap{color:var(--ok);background:rgba(91,228,155,.08)}
+.pill.ralat{color:var(--err);background:rgba(255,99,99,.08)}
+.pill.seed{color:var(--seed);background:rgba(79,216,196,.09)}
+.pill.pilih{color:#0B0C0E;background:var(--volt)}.pill.pilih::before{background:#0B0C0E}
+.row.st-seed .bar i{background:var(--seed)}
+.row.st-pilih .bar i{background:var(--mu2)}
+.up{color:var(--seed)}
+.files{max-height:46vh;overflow:auto;margin-top:14px;border:1px solid var(--line);border-radius:12px}
+.frow{display:grid;grid-template-columns:22px 1fr 84px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+.frow:last-child{border:0}.frow:hover{background:var(--s2)}
+.frow .p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.frow .p em{font-style:normal;color:var(--mu2)}
+.frow .z{text-align:right;font:12px var(--mono);color:var(--mu)}
+.ck{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line2);display:grid;place-items:center}
+.ck.on{background:var(--volt);border-color:var(--volt)}.ck.on::after{content:"";width:8px;height:4px;border:2px solid #0B0C0E;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.fsum{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--mu)}
+.fsum .sp{flex:1}
+.dfile{display:grid;grid-template-columns:1fr 46px;gap:4px 10px;font-size:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.dfile .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dfile .pc{text-align:right;font:11px var(--mono);color:var(--mu)}
+.dfile .lb{grid-column:1/3;height:3px;background:var(--s3);border-radius:3px;overflow:hidden}.dfile .lb i{display:block;height:100%;background:var(--tor)}
+.dfile.off{opacity:.4}
+.drop{position:fixed;inset:12px;border:2px dashed var(--volt);border-radius:22px;background:rgba(11,12,14,.85);display:none;place-items:center;z-index:70;font-size:18px;font-weight:700}
+.drop.on{display:grid}
+.portdot{margin-left:auto;font-size:11px;color:var(--mu2)}
+.sechead{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--mu2);margin:20px 0 4px;padding-top:16px;border-top:1px solid var(--line)}
+.modal.wide{width:min(680px,94vw);max-height:92vh;overflow:auto}
+.menu{position:relative}
+.menu-pop{position:absolute;right:0;top:calc(100% + 8px);background:var(--s2);border:1px solid var(--line2);border-radius:14px;padding:6px;min-width:250px;box-shadow:0 20px 50px rgba(0,0,0,.45);display:none;z-index:40}
+.menu-pop.on{display:block}
+.menu-pop button{display:flex;gap:11px;align-items:center;width:100%;padding:10px 12px;border-radius:9px;text-align:left;font-size:13.5px}
+.menu-pop button:hover{background:var(--s3)}
+.menu-pop button small{display:block;color:var(--mu2);font-size:11.5px}
+.tabsbar{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px -26px 4px;padding:0 26px;overflow-x:auto}
+.tabsbar button{padding:10px 12px;font-size:13px;font-weight:600;color:var(--mu);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabsbar button.on{color:var(--tx);border-color:var(--volt)}
+.tabpane{display:none}.tabpane.on{display:block}
+.qrbox{display:flex;gap:18px;align-items:center;background:var(--s2);border-radius:14px;padding:14px;margin-top:12px}
+.qrbox .qr{width:150px;height:150px;background:#fff;border-radius:10px;padding:6px;flex:none}
+.qrbox .qr svg{width:100%;height:100%}
+.pin{font:700 26px var(--mono);letter-spacing:.18em;color:var(--volt)}
+.steps{margin:8px 0 0 18px;color:var(--mu);font-size:12.5px;line-height:1.7}
+.mono{font-family:var(--mono);font-size:12px;background:var(--s3);padding:1px 6px;border-radius:5px;color:var(--tx)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{padding:6px 11px;border-radius:999px;border:1px solid var(--line2);font-size:12.5px;color:var(--mu)}
+.chips button.on{background:var(--volt);border-color:var(--volt);color:#0B0C0E;font-weight:600}
+.post{margin-top:12px;background:var(--s2);border-radius:12px;padding:12px;font-size:12.5px;display:grid;gap:7px}
+.post .r{display:flex;gap:10px;align-items:baseline}.post .r .k{color:var(--mu2);min-width:86px;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.post .hv{font:11.5px var(--mono);word-break:break-all;color:var(--mu)}
+.okc{color:var(--ok);font-weight:700}.badc{color:var(--err);font-weight:700}
+.match{background:rgba(230,255,74,.07);border:1px solid rgba(230,255,74,.3);border-radius:12px;padding:12px;margin-top:14px;font-size:13px}
+.match b{color:var(--volt)}
+.src-chip{font-size:11px;color:var(--mu2)}
+.acts{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:none;gap:4px;background:var(--s2);padding:4px;border-radius:10px;box-shadow:-18px 0 18px var(--s2)}
+.row:hover .acts{display:flex}
+.acts button{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--mu)}
+.acts button:hover{background:var(--s3);color:var(--tx)}
+.empty{display:grid;place-items:center;text-align:center;padding:90px 20px;color:var(--mu)}
+.empty .bolt{width:74px;height:74px;border-radius:22px;background:var(--s2);display:grid;place-items:center;margin:0 auto 18px;border:1px solid var(--line)}
+.empty h3{color:var(--tx);font-size:17px;margin-bottom:6px}
+
+/* ---------- panel butiran ---------- */
+.det-panel{background:var(--s1);border-left:1px solid var(--line);overflow:auto;min-width:0;padding:24px 22px}
+.det-panel h2{font-size:16px;font-weight:700;letter-spacing:-.01em;word-break:break-all;line-height:1.35}
+.det-panel .x{float:right;color:var(--mu);width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
+.det-panel .x:hover{background:var(--s3);color:var(--tx)}
+.ring{display:flex;align-items:center;gap:16px;margin:20px 0}
+.ring .pc{font:700 40px/1 var(--mono);letter-spacing:-.05em}
+.ring .pc small{font-size:18px;color:var(--mu)}
+.ring .of{color:var(--mu);font-size:12.5px;margin-top:5px;font-family:var(--mono)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--s2);border-radius:11px;padding:11px 12px}
+.stat .k{font-size:11px;color:var(--mu2);text-transform:uppercase;letter-spacing:.1em}
+.stat .v{font:600 16px var(--mono);margin-top:3px;letter-spacing:-.02em}
+.sec{font-size:11px;color:var(--mu2);text-transform:uppercase;letter-spacing:.12em;margin:22px 0 10px;display:flex;justify-content:space-between}
+canvas.map{width:100%;height:64px;border-radius:10px;background:var(--s2);display:block}
+canvas.graph{width:100%;height:90px;border-radius:10px;background:var(--s2);display:block}
+.lane{display:grid;grid-template-columns:26px 1fr 78px;gap:8px;align-items:center;font-size:12px;padding:5px 0}
+.lane .n{font:600 11px var(--mono);color:var(--mu2)}
+.lane .lb{height:4px;background:var(--s3);border-radius:4px;overflow:hidden}
+.lane .lb i{display:block;height:100%;background:var(--volt);border-radius:4px;transition:width .4s}
+.lane .src{grid-column:2;color:var(--mu2);font:11px var(--mono);margin-top:-2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .r{text-align:right;font:600 12px var(--mono)}
+.note{background:rgba(230,255,74,.06);border:1px solid rgba(230,255,74,.15);color:#E9F7A0;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-top:12px}
+.note.err{background:rgba(255,99,99,.06);border-color:rgba(255,99,99,.2);color:#FFB0B0}
+.detacts{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+
+/* ---------- modal ---------- */
+.scrim{position:fixed;inset:0;background:rgba(5,6,8,.72);backdrop-filter:blur(6px);display:none;place-items:center;z-index:50}
+.scrim.on{display:grid}
+.modal{width:min(560px,92vw);background:var(--s1);border:1px solid var(--line2);border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .2s ease}
+@keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}}
+.modal h3{font-size:19px;letter-spacing:-.02em}
+.modal .lead{color:var(--mu);font-size:13px;margin-top:4px}
+.modal .urlbox{margin-top:16px;background:var(--s2);border-radius:10px;padding:10px 12px;font:12px var(--mono);color:var(--mu);word-break:break-all;max-height:70px;overflow:auto}
+.field{margin-top:14px}
+.field label{display:block;font-size:12px;color:var(--mu);margin-bottom:6px;font-weight:600}
+.field input[type=text],.field input[type=number],.field select{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:0}
+.field input:focus,.field select:focus{border-color:var(--line2)}
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
+.mfoot .sp{flex:1}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tg:last-child{border:0}
+.tg b{font-weight:600;display:block}
+.tg span{font-size:12.5px;color:var(--mu)}
+.sw{width:40px;height:23px;border-radius:999px;background:var(--s3);position:relative;flex:none;transition:.2s;border:1px solid var(--line2)}
+.sw::after{content:"";position:absolute;width:17px;height:17px;border-radius:50%;background:var(--mu);top:2px;left:2px;transition:.2s}
+.sw.on{background:var(--volt);border-color:var(--volt)}
+.sw.on::after{left:19px;background:#0B0C0E}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:11px;font-weight:600;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.kbd{font:11px var(--mono);border:1px solid var(--line2);border-radius:5px;padding:1px 5px;color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z" fill="#0B0C0E"/></svg></div>
+      <div class="word">kilat<i>.</i></div>
+    </div>
+    <div class="navlbl">Muat turun</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="grow"></div>
+    <div class="tools" id="tools"></div>
+    <button class="setbtn" onclick="openSettings()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Tetapan</button>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div class="hello"><h1 id="title">Semua muat turun</h1><p id="subtitle">—</p></div>
+      <div class="meter">
+        <canvas id="spark" width="340" height="92"></canvas>
+        <div><div class="big" id="total">0<small>B/s</small></div><div class="sub" id="totsub">jumlah laju</div></div>
+      </div>
+    </div>
+
+    <div class="add">
+      <div class="addrow">
+        <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>
+        <input class="url" id="url" placeholder="Tampal pautan, video atau magnet…" autocomplete="off" spellcheck="false">
+        <div class="seg" id="engseg"></div>
+        <button class="btn ghost" id="mirbtn" onclick="toggleMirrors()" title="Tambah mirror">＋ Mirror</button>
+        <div class="menu"><button class="btn ghost" onclick="toggleMenu(event)">Lagi ▾</button>
+          <div class="menu-pop" id="morepop">
+            <button onclick="openBatch()">📋<span>Muat turun pukal<small>Senarai pautan atau corak [001-200]</small></span></button>
+            <button onclick="openGrab()">🕸️<span>Tangkap dari laman<small>Semua PDF / MP4 / ZIP dalam satu laman</small></span></button>
+            <button onclick="$('tfile').click()">📎<span>Buka fail .torrent<small>Atau seret fail ke tetingkap</small></span></button>
+          </div></div>
+        <input type="file" id="tfile" accept=".torrent,application/x-bittorrent" multiple style="display:none" onchange="uploadTorrents(this.files);this.value=''">
+        <button class="btn volt" onclick="addNow()"><svg width="15" height="15" viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z" fill="currentColor"/></svg>Muat turun</button>
+      </div>
+      <div class="mirrors" id="mirrors">
+        <textarea id="mirtxt" placeholder="Satu pautan mirror setiap baris — fail yang sama dari pelayan lain"></textarea>
+        <div class="hint">Kilat akan sahkan setiap mirror (saiz mesti sama) dan ambil bahagian fail dari semua serentak.</div>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+      <section class="list" id="list">
+        <div class="listhead"><span id="countlbl"></span><span class="sp"></span>
+          <button class="btn" onclick="act('resume_all')">▶ Sambung semua</button>
+          <button class="btn" onclick="act('pause_all')">❚❚ Jeda semua</button>
+          <button class="btn" onclick="act('clear_done')">Kosongkan yang siap</button>
+        </div>
+        <div id="rows"></div>
+        <div class="empty" id="empty" style="display:none">
+          <div><div class="bolt"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z" fill="#E6FF4A"/></svg></div>
+          <h3>Belum ada apa-apa di sini</h3>
+          <p>Tampal pautan di atas, salin pautan fail, atau muat turun<br>terus dari pelayar dengan extension Kilat.</p></div>
+        </div>
+      </section>
+      <aside class="det-panel" id="det"></aside>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<div class="drop" id="drop">⚡ Lepaskan fail .torrent di sini</div>
+
+<script>
+const TOKEN="__TOKEN__";
+let S={downloads:[],pending:[],settings:{},tools:{}}, filter="all", sel=null, engine="auto", shownPending=null, totalHist=[], dismissedPick=new Set(), pickOpen=null, pickSel=new Set();
+const $=id=>document.getElementById(id);
+const api=(p,b)=>fetch(p,{method:b?"POST":"GET",headers:{"X-Kilat-Token":TOKEN,"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined}).then(r=>r.json());
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function hs(n){if(n==null)return"?";const u=["B","KB","MB","GB","TB"];let i=0;n=+n;while(n>=1024&&i<4){n/=1024;i++}return(i?n.toFixed(n>=100?0:n>=10?1:2):n.toFixed(0))+" "+u[i]}
+function hsp(n){const s=hs(n||0).split(" ");return[s[0],s[1]+"/s"]}
+function ht(s){if(s==null||s<0||!isFinite(s))return"—";s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}j ${m}m`:m?`${m}m ${x}s`:`${x}s`}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2200)}
+const ST={memuat:"Memuat",menunggu:"Menunggu",dijeda:"Dijeda",siap:"Siap",ralat:"Ralat",pilih:"Pilih fail",seed:"Seeding"};
+const ENG={kilat:["Kilat","kl"],aria2:["aria2","ar"],video:["Video","vi"],torrent:["Torrent","tr"]};
+
+/* ---- ikon ---- */
+const I={
+ all:'<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+ act:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+ done:'<path d="M20 6 9 17l-5-5"/>',
+ pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+ vid:'<rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2"/>',
+ err:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/>',
+ play:'<path d="M7 4v16l13-8z"/>', folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ trash:'<path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+ open:'<path d="M14 3h7v7m0-7L10 14M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
+ mag:'<path d="M6 3v8a6 6 0 0 0 12 0V3M6 3h4v8a2 2 0 0 0 4 0V3h4"/><path d="M6 7h4m4 0h4"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'};
+const svg=(k,s=17)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+const FILTERS=[["all","Semua","all"],["memuat","Aktif","act"],["siap","Siap","done"],["dijeda","Dijeda","pause"],["video","Video","vid"],["torrent","Torrent","mag"],["ralat","Ralat","err"]];
+function match(d,f){return f==="all"||(f==="video"?d.kind==="video":f==="torrent"?d.kind==="torrent":f==="dijeda"?(d.status==="dijeda"||d.status==="menunggu"):f==="memuat"?(d.status==="memuat"||d.status==="seed"||d.status==="pilih"):d.status===f)}
+
+function ftype(d){
+  const n=(d.name||"").toLowerCase(), e=(n.match(/\.([a-z0-9]{2,4})$/)||[])[1]||"";
+  if(d.kind==="torrent")return["tor",d.nfiles>1?"TOR":(e||"TOR")];
+  if(d.kind==="video"||/mp4|mkv|webm|mov|avi/.test(e))return["vid",e||"VID"];
+  if(/zip|rar|7z|gz|xz|tar|iso|img/.test(e))return["arc",e];
+  if(/exe|msi|apk|dmg/.test(e))return["app",e];
+  return["",e||"FAIL"];
+}
+
+/* ---- render ---- */
+function renderNav(){
+  $("nav").innerHTML=FILTERS.map(([k,l,ic])=>{const c=S.downloads.filter(d=>match(d,k)).length;
+    return `<button class="${filter===k?"on":""}" onclick="setFilter('${k}')">${svg(ic)}${l}<span class="ct">${c}</span></button>`}).join("");
+  const t=S.tools;
+  $("tools").innerHTML=[["aria2","Enjin aria2"],["ytdlp","Video (yt-dlp)"],["ffmpeg","FFmpeg (HD)"]].map(([k,l])=>
+    `<div class="tool"><span class="dot ${t[k]?"y":""}"></span>${l}<span style="margin-left:auto;font-size:11px;color:var(--mu2)">${t[k]?"sedia":"tiada"}</span></div>`).join("")+
+    (()=>{const u=S.upnp||{},m={terbuka:["y","terbuka"],cgnat:["w","CGNAT"],mencuba:["","mencuba…"],gagal:["","tertutup"],tiada:["","tiada UPnP"],belum:["","—"]}[u.status]||["","—"];
+      return `<div class="tool" title="${esc(u.detail||"")}"><span class="dot ${m[0]}" ${m[0]==="w"?'style="background:#FFC24A"':""}></span>Port torrent<span class="portdot">${m[1]}</span></div>`})();
+}
+function setFilter(k){filter=k;$("title").textContent={all:"Semua muat turun",memuat:"Sedang dimuat",siap:"Sudah siap",dijeda:"Dijeda & menunggu",video:"Video",torrent:"Torrent",ralat:"Ralat"}[k];render()}
+
+function renderEngSeg(){
+  const t=S.tools, opts=[["auto","Auto",1],["kilat","Kilat",1],["aria2","aria2",t.aria2],["video","Video",t.ytdlp]];
+  $("engseg").innerHTML=opts.map(([k,l,ok])=>`<button class="${engine===k?"on":""}" ${ok?"":"disabled title='Alat belum dipasang'"} onclick="engine='${k}';renderEngSeg()">${l}</button>`).join("");
+}
+
+function rowHTML(d){
+  const [cls,ext]=ftype(d), eng=ENG[d.engine]||ENG.kilat;
+  return `<div class="ftype ${cls}">${esc(ext.toUpperCase().slice(0,4))}</div>
+  <div style="min-width:0"><div class="nm" data-f="name"></div><div class="meta" data-f="meta"></div><div class="bar"><i data-f="bar"></i></div></div>
+  <div class="sp1"><div class="spd" data-f="spd"></div><div class="eta" data-f="eta"></div></div>
+  <span class="pill" data-f="pill"></span>
+  <div class="acts">
+    <button title="Sambung / Jeda" data-a="toggle"></button>
+    <button title="Segar pautan (pautan tamat tempoh)" data-a="refresh">↻</button>
+    <button title="Buka folder" data-a="folder">${svg("folder",16)}</button>
+    <button title="Buang dari senarai" data-a="remove">${svg("trash",16)}</button>
+  </div>`;
+}
+function updRow(el,d){
+  const f=k=>el.querySelector(`[data-f="${k}"]`), eng=ENG[d.engine]||ENG.kilat;
+  el.className=`row st-${d.status}${sel===d.id?" sel":""}`;
+  f("name").textContent=d.name;
+  const bits=[`<span class="chip ${eng[1]}">${eng[0]}</span>`, `<b>${d.size?hs(d.done)+" / "+hs(d.size):hs(d.done)}</b>`];
+  if(d.kind==="torrent"){
+    if(d.phase==="metadata"&&d.status==="memuat")bits.push("mengambil metadata…");
+    else if(d.status==="memuat"||d.status==="seed")bits.push(`${d.seeders} seeder · ${d.peers} peer`);
+    if(d.status==="seed"||d.up>0)bits.push(`<span class="up">↑ ${hsp(d.up).join(" ")}</span>`);
+    if(d.nfiles>1)bits.push(`${d.nsel}/${d.nfiles} fail`);
+    if(d.uploaded)bits.push(`nisbah ${d.ratio}`);
+  } else if(d.status==="memuat"&&d.conns)bits.push(`${d.conns} sambungan`);
+  if(d.ips>1)bits.push(`${d.ips} IP`);
+  if(d.mirrors)bits.push(`${d.mirrors} mirror`);
+  if(d.note&&d.status==="memuat"&&d.kind!=="torrent")bits.push(esc(d.note));
+  if(d.cloud)bits.push(`<span class="src-chip">☁ ${esc(d.cloud)}</span>`);
+  if(d.source==="telefon"||d.source==="telegram")bits.push(`<span class="src-chip">📱 ${d.source==="telegram"?"Telegram":"telefon"}</span>`);
+  if(d.status==="siap"&&d.category)bits.push(`📁 ${esc(d.category)}`);
+  if(d.status==="siap"&&d.hash&&d.hash.ok===false)bits.push(`<span class="badc">✘ checksum</span>`);
+  else if(d.status==="siap"&&d.hash&&d.hash.ok)bits.push(`<span class="okc">✔ checksum</span>`);
+  if(d.status==="siap"&&d.extracted)bits.push("🗜 diekstrak");
+  if(d.status==="siap"&&!d.post_done)bits.push("memproses…");
+  if(d.status==="ralat")bits.push(`<span style="color:var(--err)">${esc(d.error).slice(0,70)}</span>`);
+  f("meta").innerHTML=bits.join("<span>·</span>");
+  f("bar").style.width=(d.size?d.progress*100:(d.status==="siap"?100:0)).toFixed(2)+"%";
+  if(d.status==="seed"){f("spd").innerHTML=`<span class="up">↑ ${hsp(d.up).join(" ")}</span>`;f("eta").textContent="seeding"}
+  else if(d.status==="pilih"){f("spd").textContent=hs(d.size);f("eta").textContent="tunggu pilihan"}
+  else if(d.status==="memuat"){const [a,b]=hsp(d.speed);f("spd").textContent=(d.kind==="torrent"?"↓ ":"")+a+" "+b;f("eta").textContent="baki "+ht(d.eta)}
+  else{f("spd").textContent=d.status==="siap"?hs(d.size):(d.size?Math.floor(d.progress*100)+"%":"");f("eta").textContent=d.status==="siap"?"selesai":""}
+  const p=f("pill");p.className="pill "+d.status;p.textContent=ST[d.status]||d.status;
+  el.querySelector('[data-a="refresh"]').style.display=canRefresh(d)?"":"none";
+  el.querySelector('[data-a="toggle"]').innerHTML=svg(d.status==="pilih"?"list":d.status==="memuat"||d.status==="menunggu"||d.status==="seed"?"pause":(d.status==="siap"?"open":"play"),16);
+}
+function renderList(){
+  const host=$("rows"), items=S.downloads.filter(d=>match(d,filter)), keep=new Set(items.map(d=>d.id));
+  [...host.children].forEach(c=>{if(!keep.has(c.dataset.id))c.remove()});
+  items.forEach((d,i)=>{
+    let el=host.querySelector(`[data-id="${d.id}"]`);
+    if(!el){el=document.createElement("div");el.dataset.id=d.id;el.innerHTML=rowHTML(d);
+      el.onclick=e=>{const a=e.target.closest("[data-a]");if(a){e.stopPropagation();rowAct(d.id,a.dataset.a);return}select(d.id)};
+      el.ondblclick=()=>{const x=S.downloads.find(z=>z.id===d.id);if(x&&x.status==="siap")act("open",[d.id])}}
+    if(host.children[i]!==el)host.insertBefore(el,host.children[i]||null);
+    updRow(el,d);
+  });
+  $("empty").style.display=items.length?"none":"grid";
+  const act_=S.downloads.filter(d=>d.status==="memuat").length;
+  $("countlbl").textContent=`${items.length} item`;
+  $("subtitle").textContent=act_?`${act_} sedang dimuat turun · ${S.downloads.filter(d=>d.status==="siap").length} siap`:`${S.downloads.length} dalam senarai · enjin ${S.settings.engine||"kilat"} · sehingga ${S.settings.max_conns||16} sambungan`;
+}
+function rowAct(id,a){
+  const d=S.downloads.find(x=>x.id===id);if(!d)return;
+  if(a==="toggle"){if(d.status==="pilih"){dismissedPick.delete(id);showPick(d)}else if(d.status==="siap")act("open",[id]);else act(d.status==="memuat"||d.status==="menunggu"||d.status==="seed"?"pause":"resume",[id])}
+  else if(a==="remove")confirmRemove([id]);
+  else if(a==="refresh")openRefresh(id);
+  else act(a,[id]);
+}
+function select(id){sel=sel===id?null:id;$("content").classList.toggle("det",!!sel);poll()}
+
+function renderDetail(){
+  const d=S.downloads.find(x=>x.id===sel), box=$("det");
+  if(!d){if(sel){sel=null;$("content").classList.remove("det")}return}
+  if(!box.dataset.id||box.dataset.id!==d.id){
+    box.dataset.id=d.id;
+    box.innerHTML=`<button class="x" onclick="select('${d.id}')">✕</button><h2 id="dn"></h2>
+    <div class="ring"><div><div class="pc" id="dpc"></div><div class="of" id="dof"></div></div></div>
+    <div class="stats" id="dst"></div>
+    <div id="dnote"></div><div id="dpost"></div>
+    <div class="sec"><span id="dmapl">Peta sambungan</span><span id="dseg"></span></div><canvas class="map" id="dmap" width="680" height="128"></canvas>
+    <div class="sec"><span>Laju</span><span id="dpeak"></span></div><canvas class="graph" id="dgraph" width="680" height="180"></canvas>
+    <div class="sec"><span id="dlanel">Sambungan aktif</span><span id="dlc"></span></div><div id="dlanes"></div>
+    <div class="detacts" id="dacts"></div>`;
+  }
+  $("dn").textContent=d.name;
+  const pc=d.size?d.progress*100:(d.status==="siap"?100:0);
+  $("dpc").innerHTML=`${Math.floor(pc)}<small>.${String(Math.floor(pc%1*10))}%</small>`;
+  $("dof").textContent=`${hs(d.done)} / ${hs(d.size)}`;
+  const [a,b]=hsp(d.speed);
+  const st=[["Laju",d.status==="memuat"?a+" "+b:"—"],["Baki masa",d.status==="memuat"?ht(d.eta):"—"],
+    ["Sambungan",d.status==="memuat"?(d.conns||0)+(d.workers?` / ${d.workers}`:""):"—"],["Enjin",(ENG[d.engine]||ENG.kilat)[0]]];
+  if(d.engine==="kilat")st.push(["IP pelayan",d.ips||"—"],["Mirror",d.mirrors||"—"],["Diganti (lembap)",d.replaced||0],["Guna semula",d.reused||0]);
+  const live=d.status==="memuat"||d.status==="seed";
+  if(d.kind==="torrent")st.splice(0,st.length,["↓ Laju",live?hsp(d.speed).join(" "):"—"],["↑ Laju",live?hsp(d.up).join(" "):"—"],
+    ["Seeder",live?d.seeders:"—"],["Peer",live?d.peers:"—"],["Baki masa",d.status==="memuat"?ht(d.eta):"—"],["Nisbah",d.ratio||0],
+    ["Dimuat naik",hs(d.uploaded||0)],["Fail",d.nfiles?`${d.nsel} / ${d.nfiles}`:"—"]);
+  $("dst").innerHTML=st.map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  let notes="";
+  if(d.tune&&d.status==="memuat")notes+=`<div class="note">⚡ Auto-tala: ${d.tune==="naik"?"sedang menambah sambungan selagi laju naik…":d.tune==="stabil"?`stabil pada ${d.workers} sambungan (paling optimum)`:"bilangan tetap"}</div>`;
+  if(d.note)notes+=`<div class="note">${esc(d.note)}</div>`;
+  if(d.status==="ralat")notes+=`<div class="note err">${esc(d.error)}</div>`;
+  if(d.kind==="torrent"){
+    if(d.phase==="metadata"&&d.status==="memuat")notes+=`<div class="note">Mencari peer dan mengambil maklumat torrent… (magnet perlukan sekurang-kurangnya 1 peer)</div>`;
+    if(d.status==="seed")notes+=`<div class="note" style="color:#A8F0E5;border-color:rgba(79,216,196,.25);background:rgba(79,216,196,.06)">Fail sudah siap. Kilat sedang seed (berkongsi semula) mengikut tetapan anda — tekan Henti seed bila-bila masa.</div>`;
+    const u=S.upnp||{};if(live&&u.status&&u.status!=="terbuka")notes+=`<div class="note">Port torrent: ${esc(u.detail||u.status)}. Laju mungkin terhad — lihat Tetapan.</div>`;
+  }
+  if(d.engine==="kilat"&&d.resumable===false&&d.size!=null)notes+=`<div class="note">Pelayan ini tidak sokong muat turun berbilang sambungan — guna 1 sambungan.</div>`;
+  $("dnote").innerHTML=notes;
+  $("dpost").innerHTML=postHTML(d);
+  drawMap(d);drawGraph($("dgraph"),d.history||[],true);
+  $("dmapl").textContent=d.kind==="torrent"?"Peta kepingan":"Peta sambungan";
+  $("dlanel").textContent=d.kind==="torrent"?"Fail dalam torrent":"Sambungan aktif";
+  if(d.kind==="torrent"){
+    const fs=d.files||[];$("dlc").textContent=fs.length?`${d.nsel} dipilih`:"";
+    $("dseg").textContent=d.pieces&&d.pieces.length?"":"";
+    $("dlanes").innerHTML=fs.length?fs.slice(0,300).map(f=>{const p=f.length?f.done/f.length*100:0;
+      return `<div class="dfile ${f.selected?"":"off"}"><span class="n" title="${esc(f.path)}">${esc(f.path.split("/").pop())}</span><span class="pc">${f.selected?Math.floor(p)+"%":"—"}</span><div class="lb"><i style="width:${p.toFixed(1)}%"></i></div></div>`}).join("")
+      :`<div style="color:var(--mu2);font-size:12.5px">${d.phase==="metadata"?"Menunggu maklumat torrent…":"Tiada maklumat fail."}</div>`;
+    const run=d.status==="memuat"||d.status==="menunggu";
+    $("dacts").innerHTML=(d.status==="seed"?`<button class="btn volt" onclick="act('pause',['${d.id}'])">■ Henti seed</button>`:
+      d.status==="pilih"?`<button class="btn volt" onclick="dismissedPick.delete('${d.id}');showPick(S.downloads.find(x=>x.id==='${d.id}'))">${svg("list",15)} Pilih fail</button>`:
+      d.status==="siap"?`<button class="btn volt" onclick="act('open',['${d.id}'])">${svg("open",15)} Buka</button>`:
+      `<button class="btn volt" onclick="act('${run?"pause":"resume"}',['${d.id}'])">${run?"❚❚ Jeda":"▶ Sambung"}</button>`)+
+      `<button class="btn" onclick="act('folder',['${d.id}'])">${svg("folder",15)} Folder</button>`+
+      (d.url.startsWith("magnet:")?`<button class="btn" onclick="navigator.clipboard.writeText(${esc(JSON.stringify(d.url))});toast('Magnet disalin')">Salin magnet</button>`:"")+
+      `<button class="btn ghost" onclick="confirmRemove(['${d.id}'])">${svg("trash",15)} Buang</button>`;
+    return;
+  }
+  const lanes=d.lanes||[];
+  $("dlc").textContent=lanes.length?lanes.length+" aktif":"";
+  $("dseg").textContent=d.segments&&d.segments.length?d.segments.length+" segmen":"";
+  const mx=Math.max(1,...lanes.map(l=>l.rate));
+  $("dlanes").innerHTML=lanes.length?lanes.map(l=>`<div class="lane"><span class="n">#${String(l.n).padStart(2,"0")}</span><div class="lb"><i style="width:${(l.rate/mx*100).toFixed(1)}%"></i></div><span class="r">${hsp(l.rate).join(" ")}</span><span class="src">${esc(l.src)}${l.reused?` · guna semula ×${l.reused}`:""}</span></div>`).join("")
+    :`<div style="color:var(--mu2);font-size:12.5px">${d.status==="memuat"?"Menyediakan sambungan…":"Tiada sambungan aktif."}</div>`;
+  const run=d.status==="memuat"||d.status==="menunggu";
+  $("dacts").innerHTML=(d.status==="siap"?`<button class="btn volt" onclick="act('open',['${d.id}'])">${svg("open",15)} Buka fail</button>`:
+    `<button class="btn volt" onclick="act('${run?"pause":"resume"}',['${d.id}'])">${run?"❚❚ Jeda":"▶ Sambung"}</button>`)+
+    (canRefresh(d)?`<button class="btn" onclick="openRefresh('${d.id}')">↻ Segar pautan</button>`:"")+
+    `<button class="btn" onclick="act('folder',['${d.id}'])">${svg("folder",15)} Folder</button>
+     <button class="btn" onclick="navigator.clipboard.writeText(${esc(JSON.stringify(d.url))});toast('Pautan disalin')">Salin pautan</button>
+     <button class="btn ghost" onclick="confirmRemove(['${d.id}'])">${svg("trash",15)} Buang</button>`;
+}
+function drawMap(d){
+  const c=$("dmap"),x=c.getContext("2d"),W=c.width,H=c.height;x.clearRect(0,0,W,H);
+  if(d.kind==="torrent"&&d.pieces&&d.pieces.length){
+    const n=d.pieces.length,bw=W/n;x.fillStyle="#262A32";x.fillRect(0,10,W,H-20);
+    d.pieces.forEach((v,i)=>{if(!v)return;x.globalAlpha=.25+.75*v;x.fillStyle=d.status==="seed"||d.status==="siap"?"#4FD8C4":"#FF9F6B";x.fillRect(i*bw,10,Math.ceil(bw),H-20)});
+    x.globalAlpha=1;return}
+  const segs=d.segments||[];
+  if(!segs.length){x.fillStyle=d.status==="siap"?"#5BE49B":"#E6FF4A";x.globalAlpha=d.status==="siap"?.9:.8;x.fillRect(0,0,W*(d.progress||0),H);x.globalAlpha=1;return}
+  x.fillStyle="#262A32";x.fillRect(0,10,W,H-20);
+  segs.forEach(([s,e,p,a])=>{
+    x.fillStyle=a?"#E6FF4A":"#8FA31A";x.fillRect(s*W,10,(p-s)*W,H-20);
+    if(a){x.fillStyle="#fff";x.fillRect(p*W-2,4,3,H-8)}
+    x.fillStyle="#0B0C0E";x.fillRect(s*W,0,2,H);
+  });
+}
+function drawGraph(c,h,axis){
+  const x=c.getContext("2d"),W=c.width,H=c.height;x.clearRect(0,0,W,H);
+  if(axis&&$("dpeak"))$("dpeak").textContent="";if(h.length<2||Math.max(...h)<=1)return;const mx=Math.max(...h)||1, pad=axis?24:6;
+  const pts=h.map((v,i)=>[i/(h.length-1)*W, H-6-(v/mx)*(H-pad-6)]);
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(230,255,74,.32)");g.addColorStop(1,"rgba(230,255,74,0)");
+  x.beginPath();x.moveTo(0,H);pts.forEach(p=>x.lineTo(p[0],p[1]));x.lineTo(W,H);x.fillStyle=g;x.fill();
+  x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.strokeStyle="#E6FF4A";x.lineWidth=axis?3:3;x.lineJoin="round";x.stroke();
+  if(axis){$("dpeak").textContent=mx>1?"puncak "+hsp(mx).join(" "):""}
+}
+function render(){renderNav();renderEngSeg();renderList();renderDetail();
+  const [a,b]=hsp(S.total_speed);$("total").innerHTML=`${a}<small>${b}</small>`;
+  $("totsub").textContent=S.active?`jumlah laju · ${S.active} aktif`:"jumlah laju";
+  drawGraph($("spark"),totalHist,false);
+  const open_=$("scrim").classList.contains("on");
+  const pk=S.downloads.find(d=>d.status==="pilih"&&!dismissedPick.has(d.id));
+  if(pk&&!open_)showPick(pk);
+  else if(S.pending.length&&!shownPending&&!open_)showPending(S.pending[0]);
+}
+async function poll(){try{S=await api("/api/state?sel="+(sel||""));totalHist.push(S.total_speed);totalHist=totalHist.slice(-80);render()}catch(e){}}
+setInterval(poll,600);poll();
+
+/* ---- tindakan ---- */
+async function act(action,ids=[]){await api("/api/action",{action,ids});poll()}
+function toggleMirrors(){$("mirrors").classList.toggle("on");$("mirbtn").classList.toggle("on")}
+async function addNow(){
+  const url=$("url").value.trim(); if(!url){$("url").focus();return}
+  if(/youtube\.com\/.*[?&]list=|youtube\.com\/playlist|youtube\.com\/@/i.test(url)&&S.tools.ytdlp){
+    toast("Membaca playlist…");
+    const r=await api("/api/playlist",{url});
+    if(r.ok&&r.items.length>1){
+      showList(`Playlist: ${r.title}`,`${r.items.length} video · pilih yang mahu dimuat turun`,
+        r.items.map(i=>({key:i.url,label:i.name,sub:i.duration?ht(i.duration):""})),
+        async keys=>{const b=await api("/api/batch",{urls:keys,engine:"video",subfolder:r.title});toast(b.ok?`${b.count} video ditambah ⚡`:"Gagal");$("url").value="";poll()},
+        "Muat turun");
+      return}
+  }
+  const mirrors=$("mirtxt").value.split(/\s+/).filter(Boolean);
+  const r=await api("/api/add",{url,mirrors,engine});
+  if(!r.ok){toast(r.error||"Pautan tidak sah");return}
+  $("url").value="";$("mirtxt").value="";$("mirrors").classList.remove("on");
+  toast({video:"Video ditambah — memuat turun…",aria2:"Ditambah ke enjin aria2",kilat:"Ditambah — memuat turun ⚡"}[r.engine]||"Ditambah");
+  sel=r.id;$("content").classList.add("det");poll();
+}
+$("url").addEventListener("keydown",e=>{if(e.key==="Enter")addNow()});
+document.addEventListener("paste",e=>{if(document.activeElement.tagName==="INPUT"||document.activeElement.tagName==="TEXTAREA")return;
+  const t=(e.clipboardData.getData("text")||"").trim();if(/^(https?:\/\/|magnet:\?)/i.test(t)){$("url").value=t;$("url").focus()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();if(e.key==="Delete"&&sel&&document.activeElement.tagName!=="INPUT")confirmRemove([sel])});
+
+function modal(html,wide){$("modal").innerHTML=html;$("modal").classList.toggle("wide",!!wide);$("scrim").classList.add("on")}
+function closeModal(){$("scrim").classList.remove("on");$("modal").classList.remove("wide");
+  if(pickOpen){dismissedPick.add(pickOpen);pickOpen=null}
+  if(shownPending){api("/api/dismiss",{id:shownPending});shownPending=null}}
+
+/* ---- torrent: pilih fail ---- */
+function showPick(d){
+  if(!d||!d.files)return;
+  pickOpen=d.id;pickSel=new Set(d.files.map(f=>f.index));
+  modal(`<h3>Pilih fail untuk dimuat turun</h3><p class="lead">${esc(d.name)} · ${d.files.length} fail</p>
+  <div class="fsum"><button class="btn" onclick="pickAll(true)">Pilih semua</button><button class="btn" onclick="pickAll(false)">Kosongkan</button>
+    <button class="btn" onclick="pickType('vid')">Video sahaja</button><span class="sp"></span><span id="psum"></span></div>
+  <div class="files" id="plist"></div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Nanti</button><span class="sp"></span>
+    <button class="btn volt" id="pgo" onclick="confirmPick()">⚡ Muat turun</button></div>`,true);
+  drawPick();
+}
+function drawPick(){
+  const d=S.downloads.find(x=>x.id===pickOpen);if(!d)return;
+  $("plist").innerHTML=d.files.map(f=>{const parts=f.path.split("/"),nm=parts.pop(),dir=parts.slice(1).join("/");
+    return `<div class="frow" onclick="pickToggle(${f.index})"><span class="ck ${pickSel.has(f.index)?"on":""}"></span><span class="p">${dir?`<em>${esc(dir)}/</em>`:""}${esc(nm)}</span><span class="z">${hs(f.length)}</span></div>`}).join("");
+  const tot=d.files.filter(f=>pickSel.has(f.index)).reduce((a,f)=>a+f.length,0);
+  $("psum").textContent=`${pickSel.size} dipilih · ${hs(tot)}`;$("pgo").disabled=!pickSel.size;$("pgo").style.opacity=pickSel.size?1:.4;
+}
+function pickToggle(i){pickSel.has(i)?pickSel.delete(i):pickSel.add(i);drawPick()}
+function pickAll(on){const d=S.downloads.find(x=>x.id===pickOpen);pickSel=new Set(on?d.files.map(f=>f.index):[]);drawPick()}
+function pickType(){const d=S.downloads.find(x=>x.id===pickOpen);pickSel=new Set(d.files.filter(f=>/\.(mp4|mkv|avi|mov|webm|m4v|ts)$/i.test(f.path)).map(f=>f.index));drawPick()}
+async function confirmPick(){if(!pickSel.size)return;const id=pickOpen;pickOpen=null;$("scrim").classList.remove("on");$("modal").classList.remove("wide");
+  await api("/api/torrent_files",{id,selected:[...pickSel]});toast("Memuat turun "+pickSel.size+" fail ⚡");poll()}
+
+/* ---- torrent: fail .torrent (butang & seret-lepas) ---- */
+async function uploadTorrents(files){
+  for(const f of [...files].filter(f=>/\.torrent$/i.test(f.name))){
+    const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(",")[1]);fr.readAsDataURL(f)});
+    const r=await api("/api/add_torrent",{name:f.name,data});toast(r.ok?"Torrent ditambah: "+f.name:(r.error||"Gagal"));
+    if(r.ok){sel=r.id;$("content").classList.add("det")}
+  }
+  poll();
+}
+let dragN=0;
+document.addEventListener("dragenter",e=>{if([...e.dataTransfer.types].includes("Files")){dragN++;$("drop").classList.add("on")}});
+document.addEventListener("dragleave",()=>{if(--dragN<=0){dragN=0;$("drop").classList.remove("on")}});
+document.addEventListener("dragover",e=>e.preventDefault());
+document.addEventListener("drop",e=>{e.preventDefault();dragN=0;$("drop").classList.remove("on");if(e.dataTransfer.files.length)uploadTorrents(e.dataTransfer.files)});
+$("scrim").addEventListener("mousedown",e=>{if(e.target.id==="scrim")closeModal()});
+
+function showPending(p){
+  shownPending=p.id;
+  const vid=/youtube\.com|youtu\.be|facebook\.com|tiktok\.com|instagram\.com|x\.com|twitter\.com|vimeo|\.m3u8/i.test(p.url);
+  const tor=/^magnet:|\.torrent($|\?)/i.test(p.url);
+  modal(`<h3>${tor?"Torrent dikesan":vid?"Video dikesan":"Muat turun baharu"}</h3>
+  <p class="lead">Dari ${p.source==="clipboard"?"pautan yang anda salin":"pelayar"} · ${tor?"mod Torrent":vid&&S.tools.ytdlp?"akan guna mod Video":"enjin "+(S.settings.engine||"kilat")}</p>
+  <div class="urlbox">${esc(p.url)}</div>
+  <div class="field"><label>Nama fail <span style="color:var(--mu2);font-weight:400">(kosong = automatik)</span></label><input type="text" id="pf" value="${esc(p.filename||"")}"></div>
+  <div class="field"><label>Simpan ke</label><div class="inrow"><input type="text" id="pd" value="${esc(S.settings.folder)}"><button class="btn" onclick="pick('pd')">Pilih…</button></div></div>
+  ${tor?"":`<div class="field"><label>Checksum SHA-256 / MD5 <span style="color:var(--mu2);font-weight:400">(pilihan — Kilat sahkan selepas siap)</span></label><input type="text" id="ph" placeholder="cth. 9f86d081884c7d65…" spellcheck="false"></div>`}
+  ${p.match?`<div class="match">🔁 Ini nampaknya fail yang sama dengan <b>${esc(p.match.name)}</b> (${Math.floor(p.match.progress*100)}% siap, terhenti).<br>
+    <button class="btn volt" style="margin-top:10px" onclick="refreshFromPending('${p.match.id}')">↻ Sambung muat turun lama guna pautan ini</button></div>`:""}
+  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Abaikan</button><span class="sp"></span>
+    <button class="btn" onclick="confirmPending(false)">Simpan untuk nanti</button>
+    <button class="btn volt" onclick="confirmPending(true)">⚡ Mula sekarang</button></div>`);
+}
+async function confirmPending(start){
+  const p=S.pending.find(x=>x.id===shownPending); if(!p){closeModal();return}
+  const r=await api("/api/add",{url:p.url,pending_id:p.id,filename:$("pf").value.trim(),folder:$("pd").value.trim(),engine:"auto",start,expect_hash:$("ph")?$("ph").value.trim():""});
+  shownPending=null;$("scrim").classList.remove("on");toast(r.ok?"Ditambah":"Gagal menambah");poll();
+}
+async function pick(id){const r=await api("/api/pickfolder",{});if(r.folder)$(id).value=r.folder;else toast("Taip laluan folder secara manual")}
+function confirmRemove(ids){
+  modal(`<h3>Buang ${ids.length>1?ids.length+" item":"muat turun ini"}?</h3><p class="lead">Pilih sama ada mahu padam fail dari cakera juga.</p>
+  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Batal</button><span class="sp"></span>
+  <button class="btn" onclick="doRemove('remove')">Buang dari senarai</button>
+  <button class="btn" style="color:var(--err)" onclick="doRemove('delete')">Padam fail juga</button></div>`);
+  window._rm=ids;
+}
+async function doRemove(a){await act(a,window._rm);if(window._rm.includes(sel)){sel=null;$("content").classList.remove("det")}$("scrim").classList.remove("on");toast(a==="delete"?"Fail dipadam":"Dibuang dari senarai")}
+
+let setTab="umum";
+function openSettings(tab){
+  if(tab)setTab=tab;
+  const s=S.settings, t=S.tools;
+  const tg=(k,l,d)=>`<div class="tg"><div><b>${l}</b><span>${d}</span></div><button class="sw ${s[k]?"on":""}" data-k="${k}" onclick="this.classList.toggle('on')"></button></div>`;
+  const tabs=[["umum","Umum"],["torrent","Torrent"],["video","Video"],["proses","Selepas siap"],["telefon","Telefon"],["app","Aplikasi"]];
+  modal(`<h3>Tetapan</h3>
+  <div class="tabsbar">${tabs.map(([k,l])=>`<button data-t="${k}" class="${setTab===k?"on":""}" onclick="swTab('${k}')">${l}</button>`).join("")}</div>
+
+  <div class="tabpane ${setTab==="umum"?"on":""}" data-tab="umum">
+  <div class="grid2">
+    <div class="field"><label>Sambungan maksimum setiap fail</label><input type="number" id="s_mc" min="1" max="32" value="${s.max_conns}"></div>
+    <div class="field"><label>Muat turun serentak</label><input type="number" id="s_mp" min="1" max="10" value="${s.max_parallel}"></div>
+    <div class="field"><label>Enjin lalai</label><select id="s_en"><option value="kilat">Kilat (terbina dalam)</option><option value="aria2" ${t.aria2?"":"disabled"}>aria2 ${t.aria2?"":"(tiada)"}</option></select></div>
+  </div>
+  <div class="field"><label>Folder lalai</label><div class="inrow"><input type="text" id="s_fd" value="${esc(s.folder)}"><button class="btn" onclick="pick('s_fd')">Pilih…</button></div></div>
+  <div style="margin-top:10px">
+  ${tg("autotune","Auto-tala sambungan","Mula 4 sambungan, tambah selagi laju naik, berhenti bila optimum")}
+  ${tg("replace_slow","Ganti sambungan lembap","Putus & sambung semula sambungan yang jauh lebih perlahan dari purata")}
+  ${tg("multi_ip","Sebar ke beberapa IP pelayan","Guna sehingga 4 IP CDN serentak")}
+  ${tg("clipboard","Tangkap pautan dari clipboard","Tawar muat turun bila anda salin pautan fail / video / magnet")}
+  </div></div>
+
+  <div class="tabpane ${setTab==="torrent"?"on":""}" data-tab="torrent">
+  <div class="grid2">
+    <div class="field"><label>Selepas siap</label><select id="s_sm">${[["tidak","Terus berhenti (tiada seed)"],["nisbah1","Seed sehingga nisbah 1.0"],["30min","Seed 30 minit"],["selamanya","Seed sehingga saya hentikan"]].map(([v,l])=>`<option value="${v}" ${s.seed_mode===v?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="field"><label>Port torrent</label><input type="number" id="s_bp" min="1024" max="65535" value="${s.bt_port}"></div>
+  </div>
+  <div style="margin-top:6px">
+  ${tg("torrent_pick_files","Pilih fail sebelum mula","Untuk torrent yang ada lebih dari satu fail")}
+  ${tg("trackers","Tambah tracker awam automatik","Senarai tracker terbaik dikemas kini setiap hari — lebih banyak peer")}
+  ${tg("upnp","Buka port pada router (UPnP)","Membolehkan peer lain sambung terus kepada anda")}
+  ${tg("torrent_preview","Mod pratonton","Muat turun awal & akhir fail dahulu supaya video boleh ditonton lebih awal")}
+  </div>
+  <div class="note" style="margin-top:8px">Port: <b>${esc((S.upnp||{}).status||"—")}</b> ${esc((S.upnp||{}).detail||"")}
+    <button class="btn" style="margin-left:8px;padding:4px 10px;font-size:12px" onclick="api('/api/upnp',{});toast('Mencuba buka port…')">Cuba semula</button></div>
+  ${S.windows?`<button class="btn" style="margin-top:10px" onclick="regHandlers()">🧲 Jadikan Kilat pembuka magnet & fail .torrent</button>`:""}
+  </div>
+
+  <div class="tabpane ${setTab==="video"?"on":""}" data-tab="video">
+  <div class="grid2">
+    <div class="field"><label>Kualiti video</label><select id="s_vq">${["terbaik","1080p","720p","480p","audio"].map(v=>`<option ${s.video_quality===v?"selected":""} value="${v}">${v==="audio"?"Audio sahaja (MP3)":v==="terbaik"?"Terbaik":v}</option>`).join("")}</select></div>
+    <div class="field"><label>Bahasa sari kata</label><input type="text" id="s_sl" value="${esc(s.subs_langs||"ms,en")}" placeholder="ms,en"></div>
+  </div>
+  <div style="margin-top:6px">
+  ${tg("subs","Muat turun sari kata","Termasuk sari kata automatik YouTube jika tiada sari kata rasmi")}
+  ${tg("subs_embed","Benamkan sari kata dalam video","Satu fail MP4, sari kata boleh dihidup/matikan dalam pemain (perlu FFmpeg)")}
+  </div>
+  <div class="note" style="margin-top:10px">Pautan playlist / saluran YouTube akan dipaparkan sebagai senarai — pilih video yang mahu, semuanya masuk ke satu folder.${t.ffmpeg?"":" FFmpeg belum dipasang: kualiti terhad & sari kata disimpan sebagai fail berasingan."}</div>
+  </div>
+
+  <div class="tabpane ${setTab==="proses"?"on":""}" data-tab="proses">
+  ${tg("categorize","Susun ikut jenis fail","Video, Muzik, Dokumen, Gambar, Program, Arkib, Torrent — subfolder dalam folder lalai")}
+  ${tg("auto_extract","Ekstrak arkib secara automatik",`ZIP, 7z, TAR${S.has7z?", RAR":""} diekstrak ke folder bernama sama`)}
+  ${tg("delete_archive","Padam arkib selepas diekstrak","Jimat ruang cakera (hanya jika ekstrak berjaya)")}
+  <div class="note" style="margin-top:10px">${S.has7z?"✔ 7-Zip dijumpai — RAR dan semua format disokong.":"7-Zip belum dipasang — ZIP/7z/TAR masih boleh. Untuk RAR, pasang 7-Zip (setup.bat boleh pasangkan)."}<br>
+  Checksum: masukkan SHA-256/MD5 semasa menambah muat turun, atau tekan <b>Sahkan dengan checksum</b> dalam panel butiran fail yang siap.</div>
+  </div>
+
+  <div class="tabpane ${setTab==="telefon"?"on":""}" data-tab="telefon"><div id="phonepane">Memuatkan…</div></div>
+
+  <div class="tabpane ${setTab==="app"?"on":""}" data-tab="app">
+  ${tg("tray_on_close","Tutup tetingkap = terus berjalan di dulang sistem","Muat turun diteruskan; klik ikon ⚡ di sebelah jam untuk buka semula")}
+  ${tg("notify","Notifikasi Windows","Beritahu bila muat turun siap atau gagal")}
+  ${S.tray?"":`<div class="note" style="margin-top:8px">Ikon dulang tidak aktif dalam sesi ini (perlukan pystray — jalankan setup.bat).</div>`}
+  </div>
+
+  <div class="mfoot"><button class="btn ghost" onclick="act('open_default')">Buka folder muat turun</button><span class="sp"></span><button class="btn" onclick="closeModal()">Batal</button><button class="btn volt" onclick="saveSettings()">Simpan</button></div>`,true);
+  $("s_en").value=s.engine;
+  if(setTab==="telefon")loadPhone();
+}
+function swTab(k){setTab=k;document.querySelectorAll(".tabsbar button").forEach(b=>b.classList.toggle("on",b.dataset.t===k));
+  document.querySelectorAll(".tabpane").forEach(p=>p.classList.toggle("on",p.dataset.tab===k));if(k==="telefon")loadPhone()}
+async function loadPhone(arg){
+  const r=await api("/api/remote",arg||{}); if(arg)await poll();
+  const tgs=S.telegram||{}, on=r.running;
+  $("phonepane").innerHTML=`
+  <div class="tg"><div><b>📶 Kawalan jauh (Wi-Fi rumah)</b><span>Tambah, lihat & jeda muat turun PC dari pelayar telefon</span></div>
+    <button class="sw ${on?"on":""}" onclick="loadPhone({on:${!on}})"></button></div>
+  ${r.error?`<div class="note err">${esc(r.error)}</div>`:""}
+  ${on?`<div class="qrbox"><div class="qr">${r.qr||"<div style='color:#000;font-size:12px;padding:10px'>Pasang 'qrcode' (setup.bat) untuk kod QR</div>"}</div>
+    <div><div style="font-size:13px;color:var(--mu)">Imbas dengan kamera telefon, atau buka:</div>
+      ${r.urls.map(u=>`<div class="mono" style="margin:6px 0;display:inline-block">${esc(u)}</div>`).join("<br>")}
+      <div style="font-size:13px;color:var(--mu);margin-top:8px">PIN</div><div class="pin">${esc(r.pin)}</div>
+      <button class="btn" style="margin-top:8px;padding:5px 10px;font-size:12px" onclick="loadPhone({reset:true})">Tukar PIN & log keluar semua telefon</button></div></div>
+    <div class="note" style="margin-top:8px">Telefon mesti dalam Wi-Fi yang sama dengan PC. Jika Windows bertanya, benarkan Kilat dalam <b>Private networks</b>. Di telefon: menu pelayar → <b>Tambah ke Skrin Utama</b> untuk ikon Kilat.</div>`:""}
+  <div class="sechead">🤖 Bot Telegram — kongsi pautan dari mana-mana</div>
+  <div style="font-size:13px;color:var(--mu)">Butang <b>Kongsi</b> di telefon → Telegram → bot anda, dan PC terus muat turun — walaupun anda di luar rumah. Anda juga dapat mesej bila siap.</div>
+  <ol class="steps"><li>Dalam Telegram, buka <span class="mono">@BotFather</span> → hantar <span class="mono">/newbot</span> → beri nama (cth. <i>Kilat Ricky</i>).</li>
+  <li>Salin <b>token</b> yang diberi dan tampal di bawah.</li><li>Buka bot anda dan hantar kod pasangan yang dipaparkan.</li></ol>
+  <div class="field"><label>Token bot</label><div class="inrow"><input type="text" id="tgtok" placeholder="123456789:AA…" value="${esc(S.settings.tg_token||"")}" spellcheck="false"><button class="btn" onclick="saveTg()">Simpan</button></div></div>
+  <div class="note" style="margin-top:10px">${tgs.status==="hidup"?`✔ Bot <b>@${esc(tgs.bot)}</b> aktif · ${tgs.paired} chat dipasangkan<br>Kod pasangan: <span class="pin" style="font-size:20px">${esc(tgs.pair||"")}</span> — hantar kod ini kepada bot (sekali guna)
+    ${tgs.paired?`<br><button class="btn" style="margin-top:8px;padding:5px 10px;font-size:12px" onclick="api('/api/telegram',{unpair:true}).then(()=>{toast('Semua dinyahpasang');poll().then(()=>loadPhone())})">Nyahpasang semua</button>`:""}`:
+    tgs.status==="ralat"?`⚠ ${esc(tgs.error)}`:"Bot belum disediakan."}</div>`;
+}
+async function saveTg(){await api("/api/telegram",{token:$("tgtok").value});toast("Token disimpan — menyambung ke Telegram…");setTimeout(async()=>{await poll();loadPhone()},3000)}
+
+/* ---- menu Lagi ---- */
+function toggleMenu(e){e.stopPropagation();$("morepop").classList.toggle("on")}
+document.addEventListener("click",()=>{const m=$("morepop");if(m)m.classList.remove("on")});
+
+/* ---- modal senarai generik (penangkap laman, playlist) ---- */
+let LIST=null;
+function showList(title,lead,items,onOk,okLabel){
+  LIST={items,sel:new Set(items.map(i=>i.key)),onOk};
+  modal(`<h3>${esc(title)}</h3><p class="lead">${esc(lead)}</p>
+  <div class="fsum"><button class="btn" onclick="listAll(true)">Pilih semua</button><button class="btn" onclick="listAll(false)">Kosongkan</button>
+   <input type="text" id="lfilter" placeholder="Tapis…" oninput="drawList()" style="flex:1;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;outline:0;min-width:80px"><span id="lsum"></span></div>
+  <div class="files" id="llist"></div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Batal</button><span class="sp"></span><button class="btn volt" id="lgo" onclick="listOk()">⚡ ${esc(okLabel||"Muat turun")}</button></div>`,true);
+  drawList();
+}
+function listVisible(){const f=$("lfilter"),q=f?f.value.toLowerCase():"";return LIST.items.filter(i=>!q||(i.label+" "+(i.sub||"")).toLowerCase().includes(q))}
+function drawList(){
+  const vis=listVisible();
+  $("llist").innerHTML=vis.slice(0,1500).map(i=>`<div class="frow" onclick="listToggle(${LIST.items.indexOf(i)})"><span class="ck ${LIST.sel.has(i.key)?"on":""}"></span><span class="p" title="${esc(i.key)}">${esc(i.label)}</span><span class="z">${esc(i.sub||"")}</span></div>`).join("")||`<div style="padding:16px;color:var(--mu)">Tiada padanan.</div>`;
+  $("lsum").textContent=`${LIST.sel.size} dipilih`;$("lgo").style.opacity=LIST.sel.size?1:.4;
+}
+function listToggle(i){const k=LIST.items[i].key;LIST.sel.has(k)?LIST.sel.delete(k):LIST.sel.add(k);drawList()}
+function listAll(on){listVisible().forEach(i=>on?LIST.sel.add(i.key):LIST.sel.delete(i.key));drawList()}
+async function listOk(){if(!LIST.sel.size)return;const keys=LIST.items.map(i=>i.key).filter(k=>LIST.sel.has(k));$("scrim").classList.remove("on");await LIST.onOk(keys)}
+
+/* ---- (#8) muat turun pukal ---- */
+function openBatch(){
+  $("morepop").classList.remove("on");
+  modal(`<h3>Muat turun pukal</h3><p class="lead">Satu pautan setiap baris. Corak disokong: <span class="mono">[001-120]</span> <span class="mono">[1-50:2]</span> <span class="mono">[a-z]</span></p>
+  <div class="field"><textarea id="btxt" style="width:100%;min-height:160px;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--tx);font:12.5px var(--mono);outline:0;resize:vertical" placeholder="https://contoh.com/gambar[001-120].jpg&#10;https://contoh.com/fail.zip&#10;magnet:?xt=…" oninput="batchPreview()"></textarea></div>
+  <div class="grid2"><div class="field"><label>Subfolder <span style="color:var(--mu2);font-weight:400">(pilihan)</span></label><input type="text" id="bsub" placeholder="cth. Gambar Kursus"></div>
+  <div class="field"><label>Enjin</label><select id="beng"><option value="auto">Auto</option><option value="kilat">Kilat</option>${S.tools.aria2?'<option value="aria2">aria2</option>':""}${S.tools.ytdlp?'<option value="video">Video</option>':""}</select></div></div>
+  <div class="fsum"><span id="bcount">0 pautan</span></div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Batal</button><span class="sp"></span><button class="btn" onclick="doBatch(false)">Simpan untuk nanti</button><button class="btn volt" onclick="doBatch(true)">⚡ Mula semua</button></div>`,true);
+  setTimeout(()=>$("btxt").focus(),50);
+}
+let bT=null;
+function batchPreview(){clearTimeout(bT);bT=setTimeout(async()=>{const r=await api("/api/expand",{text:$("btxt").value}),u=r.urls,nm=x=>x.split("/").pop().slice(0,40);
+  $("bcount").textContent=`${u.length} pautan`+(u.length?` · ${nm(u[0])}${u.length>1?" … "+nm(u[u.length-1]):""}`:"")},250)}
+async function doBatch(start){const r=await api("/api/batch",{urls:$("btxt").value.split("\n"),subfolder:$("bsub").value.trim(),engine:$("beng").value,start});
+  if(!r.ok){toast(r.error||"Gagal");return}$("scrim").classList.remove("on");toast(`${r.count} muat turun ditambah ⚡`);poll()}
+
+/* ---- (#9) penangkap laman ---- */
+const GTYPES={Video:"mp4 mkv avi mov webm m4v",Muzik:"mp3 flac m4a wav ogg",Dokumen:"pdf doc docx xls xlsx ppt pptx epub txt",Gambar:"jpg jpeg png gif webp",Arkib:"zip rar 7z iso gz",Program:"exe msi apk",Torrent:"torrent"};
+let gSel=new Set(["Dokumen","Video","Arkib"]);
+function openGrab(){
+  $("morepop").classList.remove("on");
+  modal(`<h3>Tangkap dari laman</h3><p class="lead">Kilat baca laman dan senaraikan semua fail yang boleh dimuat turun.</p>
+  <div class="field"><label>Alamat laman</label><input type="text" id="gurl" placeholder="https://…" spellcheck="false"></div>
+  <div class="field"><label>Jenis fail</label><div class="chips" id="gchips"></div></div>
+  <div class="tg"><div><b>Cari juga dalam laman berkaitan (1 tahap)</b><span>Ikut pautan dalam domain sama, sehingga 25 laman</span></div><button class="sw" id="gdeep" onclick="this.classList.toggle('on')"></button></div>
+  <div class="note" style="margin-top:8px">Laman yang perlukan log masuk atau dibina dengan JavaScript berat mungkin tidak dapat dibaca.</div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Batal</button><span class="sp"></span><button class="btn volt" id="ggo" onclick="doGrab()">🕸️ Cari fail</button></div>`,true);
+  drawChips();setTimeout(()=>$("gurl").focus(),50);
+}
+function drawChips(){$("gchips").innerHTML=Object.keys(GTYPES).map(k=>`<button class="${gSel.has(k)?"on":""}" onclick="gSel.has('${k}')?gSel.delete('${k}'):gSel.add('${k}');drawChips()">${k}</button>`).join("")}
+async function doGrab(){
+  const url=$("gurl").value.trim();if(!/^https?:\/\//i.test(url)){toast("Masukkan alamat laman");return}
+  const btn=$("ggo");btn.textContent="Mencari…";btn.disabled=true;
+  const exts=[...gSel].flatMap(k=>GTYPES[k].split(" "));
+  const r=await api("/api/grab",{url,exts,depth:$("gdeep").classList.contains("on")?1:0});
+  const reset=()=>{btn.textContent="🕸️ Cari fail";btn.disabled=false};
+  if(!r.ok){toast(r.error||"Gagal membaca laman");reset();return}
+  if(!r.items.length){toast(`Tiada fail dijumpai (${r.pages} laman dibaca)`);reset();return}
+  const title=r.title||new URL(url).hostname;
+  showList(`${r.items.length} fail dijumpai`,`${title} · ${r.pages} laman dibaca`,
+    r.items.map(i=>({key:i.url,label:i.name||i.url,sub:(i.ext||"").toUpperCase()})),
+    async keys=>{const b=await api("/api/batch",{urls:keys,subfolder:title.slice(0,60)});toast(b.ok?`${b.count} fail ditambah ⚡`:"Gagal");poll()},"Muat turun");
+}
+
+/* ---- (#2) segar pautan ---- */
+function canRefresh(d){return (d.engine==="kilat"||d.engine==="aria2")&&(d.status==="ralat"||d.status==="dijeda")&&d.done>0}
+function openRefresh(id){
+  const d=S.downloads.find(x=>x.id===id);if(!d)return;
+  modal(`<h3>↻ Segar pautan</h3><p class="lead">Pautan lama tamat tempoh? Dapatkan pautan baharu bagi fail yang <b>sama</b> dari laman asal dan tampal di sini — muat turun disambung dari ${Math.floor(d.progress*100)}%, bukan dari awal.</p>
+  <div class="urlbox">${esc(d.name)} · ${hs(d.done)} / ${hs(d.size)}</div>
+  <div class="field"><label>Pautan baharu</label><input type="text" id="rurl" placeholder="https://…" spellcheck="false"></div>
+  <div class="note" style="margin-top:10px">Tip: klik muat turun semula di pelayar — extension Kilat akan kenal fail yang sama dan tawarkan untuk menyambung secara automatik.</div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Batal</button><span class="sp"></span><button class="btn volt" onclick="doRefresh('${id}')">↻ Sambung semula</button></div>`);
+  setTimeout(()=>$("rurl").focus(),50);
+}
+async function doRefresh(id,url,pid){
+  url=url||$("rurl").value.trim();const r=await api("/api/refresh",{id,url,pending_id:pid});
+  if(!r.ok){toast(r.error||"Gagal");return}$("scrim").classList.remove("on");toast("Pautan disegarkan — menyambung ⚡");poll()}
+async function refreshFromPending(id){const p=S.pending.find(x=>x.id===shownPending);if(!p)return;shownPending=null;await doRefresh(id,p.url,p.id)}
+
+/* ---- (#5 #11 #13) selepas siap ---- */
+function postHTML(d){
+  if(d.status!=="siap")return"";
+  const h=d.hash;let rows="";
+  if(d.category)rows+=`<div class="r"><span class="k">Folder</span><span>📁 ${esc(d.category)}</span></div>`;
+  if(d.extracted)rows+=`<div class="r"><span class="k">Diekstrak</span><span><a href="#" onclick="act('open_extracted',['${d.id}']);return false" style="color:var(--volt)">${esc(d.extracted.split(/[\\/]/).pop())}</a></span></div>`;
+  if(h)rows+=`<div class="r"><span class="k">${esc(h.algo.toUpperCase())}</span><span class="hv">${esc(h.value)}</span></div>`+
+    (h.ok===true?`<div class="r"><span class="k"></span><span class="okc">✔ Sepadan dengan checksum yang diberi</span></div>`:h.ok===false?`<div class="r"><span class="k"></span><span class="badc">✘ TIDAK sepadan — fail mungkin rosak atau diubah. Jangan buka program ini.</span></div>`:"");
+  if(/⚠|mengira|mengekstrak/.test(d.post_note||""))rows+=`<div class="r"><span class="k">Nota</span><span>${esc(d.post_note)}</span></div>`;
+  if(!d.post_done)rows+=`<div class="r" style="color:var(--mu)">Memproses…</div>`;
+  const isFile=d.kind!=="torrent"||(d.path&&/\.[a-z0-9]{2,5}$/i.test(d.path));
+  return `<div class="post">${rows||`<div class="r" style="color:var(--mu)">Selesai.</div>`}
+   ${isFile?`<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="padding:6px 10px;font-size:12px" onclick="api('/api/hash',{id:'${d.id}'}).then(()=>toast('Mengira SHA-256…'))">Kira SHA-256</button>
+   <button class="btn" style="padding:6px 10px;font-size:12px" onclick="askHash('${d.id}')">Sahkan dengan checksum…</button></div>`:""}</div>`;
+}
+function askHash(id){
+  modal(`<h3>Sahkan checksum</h3><p class="lead">Tampal SHA-256 (atau MD5 / SHA-1) dari laman rasmi pembuat fail.</p>
+  <div class="field"><input type="text" id="hx" placeholder="cth. e3b0c44298fc1c149afbf4c8996fb924…" spellcheck="false"></div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeModal()">Batal</button><span class="sp"></span><button class="btn volt" onclick="api('/api/hash',{id:'${id}',expected:$('hx').value}).then(()=>{$('scrim').classList.remove('on');toast('Mengesahkan…')})">Sahkan</button></div>`);
+}
+async function regHandlers(){const r=await api("/api/register_handlers",{});toast(r.message||(r.ok?"Siap":"Gagal"))}
+async function saveSettings(){
+  const b={max_conns:+$("s_mc").value,max_parallel:+$("s_mp").value,engine:$("s_en").value,video_quality:$("s_vq").value,folder:$("s_fd").value,seed_mode:$("s_sm").value,bt_port:+$("s_bp").value,subs_langs:$("s_sl").value};
+  document.querySelectorAll(".sw[data-k]").forEach(e=>b[e.dataset.k]=e.classList.contains("on"));
+  await api("/api/settings",b);$("scrim").classList.remove("on");toast("Tetapan disimpan");poll();
+}
+</script>
+</body>
+</html>

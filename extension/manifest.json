@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Kilat — Tangkap Muat Turun",
+  "version": "2.1.0",
+  "description": "Hantar muat turun, video, fail .torrent dan pautan magnet dari pelayar ke Kilat.",
+  "permissions": [
+    "downloads",
+    "contextMenus",
+    "cookies",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "Kilat (klik untuk hidup/matikan)",
+    "default_icon": "icon128.png"
+  }
+}

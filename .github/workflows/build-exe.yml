@@ -1,0 +1,89 @@
+name: Bina Kilat.exe
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pasang pustaka
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Muat turun aria2
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force tools | Out-Null
+          Invoke-WebRequest https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip -OutFile aria2.zip
+          Expand-Archive aria2.zip aria2x
+          Copy-Item (Get-ChildItem aria2x -Recurse -Filter aria2c.exe | Select-Object -First 1).FullName tools\
+
+      - name: Bina dengan PyInstaller
+        run: >
+          pyinstaller --noconfirm --onedir --windowed --name Kilat --icon kilat.ico
+          --add-data "ui;ui" --add-data "extension;extension" --add-data "kilat.ico;."
+          --collect-all yt_dlp --collect-all webview --collect-all miniupnpc
+          --collect-all Crypto --collect-all py7zr --hidden-import pystray._win32
+          kilat.py
+
+      - name: Salin alat & extension
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse tools dist\Kilat\tools
+          Copy-Item -Recurse extension dist\Kilat\extension
+          Copy-Item README.md dist\Kilat\
+
+      - name: Ujian asap (app benar-benar berjalan di Windows)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\Kilat\Kilat.exe -ArgumentList "--server" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-RestMethod http://127.0.0.1:9614/ping; if ($r.ok) { $ok = $true; break } } catch {}
+          }
+          $html = (Invoke-WebRequest http://127.0.0.1:9614/ -UseBasicParsing).Content
+          Stop-Process -Id $p.Id -Force
+          if (-not $ok) { throw "Kilat.exe tidak menjawab /ping" }
+          if ($html -notmatch "kilat") { throw "UI tidak dimuatkan" }
+          Write-Host "OK: Kilat.exe berjalan dan UI dimuatkan"
+
+      - name: Bina pemasang (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\kilat.iss
+
+      - name: Zip versi mudah alih
+        shell: pwsh
+        run: Compress-Archive -Path dist\Kilat -DestinationPath Kilat-Portable-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kilat-Windows
+          path: |
+            installer\Output\Kilat-Setup.exe
+            Kilat-Portable-Windows.zip
+
+      - name: Terbitkan Release (bila tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            installer/Output/Kilat-Setup.exe
+            Kilat-Portable-Windows.zip
